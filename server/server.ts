@@ -40,6 +40,16 @@ export interface RoomPlayer {
   connected: boolean;
 }
 
+export interface RoomTheme {
+  themeName: string;
+  colorX: string;
+  colorO: string;
+  bgType: 'none' | 'preset' | 'custom';
+  bgPreset?: string;
+  customBgImage?: string;
+  bgDim?: number;
+}
+
 export interface RoomState {
   code: string;
   board: CellValue[];
@@ -51,6 +61,7 @@ export interface RoomState {
     X?: RoomPlayer;
     O?: RoomPlayer;
   };
+  theme?: RoomTheme;
   rematchRequestedBy: string | null;
   rematchAcceptedBy: string | null;
   createdAt: number;
@@ -133,9 +144,9 @@ io.on('connection', (socket: Socket) => {
   console.log(`[Socket] Connected: ${socket.id}`);
 
   // Create Room
-  socket.on('create_room', (payload: { playerName: string; playerId: string }, callback) => {
+  socket.on('create_room', (payload: { playerName: string; playerId: string; theme?: RoomTheme }, callback) => {
     try {
-      const { playerName, playerId } = payload;
+      const { playerName, playerId, theme } = payload;
       const cleanName = (playerName || 'Player 1').trim().substring(0, 20);
       const code = generateRoomCode();
 
@@ -154,6 +165,15 @@ io.on('connection', (socket: Socket) => {
             symbol: 'X',
             connected: true,
           },
+        },
+        theme: theme || {
+          themeName: 'Neon Cyber',
+          colorX: '#7C5CFC',
+          colorO: '#20D6C7',
+          bgType: 'preset',
+          bgPreset: 'cyber-grid',
+          customBgImage: '',
+          bgDim: 60,
         },
         rematchRequestedBy: null,
         rematchAcceptedBy: null,

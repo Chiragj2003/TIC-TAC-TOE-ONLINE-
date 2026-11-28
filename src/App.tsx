@@ -7,6 +7,8 @@ import {
   UserProfile,
   AIDifficulty,
   RoomState,
+  RoomTheme,
+  DEFAULT_ROOM_THEME,
 } from './types/game';
 import {
   loadUserProfile,
@@ -26,6 +28,7 @@ import { WelcomeScreen } from './components/WelcomeScreen';
 import { AIDifficultyModal } from './components/AIDifficultyModal';
 import { FriendRoomModal } from './components/FriendRoomModal';
 import { HowToPlayModal } from './components/HowToPlayModal';
+import { CustomizeThemeModal } from './components/CustomizeThemeModal';
 import { GameBoard } from './components/GameBoard';
 import { LeaveConfirmModal } from './components/LeaveConfirmModal';
 import { NotFoundScreen } from './components/NotFoundScreen';
@@ -48,6 +51,7 @@ export const App: React.FC = () => {
   const [showAiModal, setShowAiModal] = useState<boolean>(false);
   const [showFriendModal, setShowFriendModal] = useState<boolean>(false);
   const [showHowToPlayModal, setShowHowToPlayModal] = useState<boolean>(false);
+  const [showCustomizeModal, setShowCustomizeModal] = useState<boolean>(false);
   const [showLeaveConfirm, setShowLeaveConfirm] = useState<boolean>(false);
 
   // Active Game State
@@ -62,6 +66,7 @@ export const App: React.FC = () => {
 
   // Multiplayer State
   const [roomState, setRoomState] = useState<RoomState | null>(null);
+  const [roomTheme, setRoomTheme] = useState<RoomTheme>(DEFAULT_ROOM_THEME);
   const [waitingRoomCode, setWaitingRoomCode] = useState<string | null>(null);
   const [isCreatingRoom, setIsCreatingRoom] = useState<boolean>(false);
   const [isJoiningRoom, setIsJoiningRoom] = useState<boolean>(false);
@@ -113,6 +118,10 @@ export const App: React.FC = () => {
   useEffect(() => {
     const socket = socketService.init();
 
+    const unsubStatus = socketService.onStatusChange((connected) => {
+      setIsSocketConnected(connected);
+    });
+
     const handleConnect = () => {
       setIsSocketConnected(true);
       console.log('[App] Socket connected');
@@ -133,6 +142,9 @@ export const App: React.FC = () => {
       setRoomState(updatedRoom);
       setBoard(updatedRoom.board);
       setTurn(updatedRoom.turn);
+      if (updatedRoom.theme) {
+        setRoomTheme(updatedRoom.theme);
+      }
 
       if (updatedRoom.players.X) {
         setPlayerXName(updatedRoom.players.X.name);
@@ -158,6 +170,9 @@ export const App: React.FC = () => {
       setRoomState(data.room);
       setBoard(data.room.board);
       setTurn(data.room.turn);
+      if (data.room.theme) {
+        setRoomTheme(data.room.theme);
+      }
       setGameMode('friend');
       setCurrentView('game');
     };
@@ -212,6 +227,7 @@ export const App: React.FC = () => {
     }
 
     return () => {
+      unsubStatus();
       socket.off('connect', handleConnect);
       socket.off('disconnect', handleDisconnect);
       socket.off('room_updated', handleRoomUpdated);
@@ -368,19 +384,21 @@ export const App: React.FC = () => {
       }
     } else if (gameMode === 'friend' && roomState) {
       if (roomState.status !== 'in_progress') return;
-      if (roomState.turn !== playerSymbol) return;
+      if (turn !== playerSymbol) return;
       if (board[index] !== null) return;
 
-      // Optimistic visual update
+      // Optimistic visual update & instant turn locking
       const newBoard = [...board];
       newBoard[index] = playerSymbol;
       setBoard(newBoard);
+      setTurn(playerSymbol === 'X' ? 'O' : 'X');
 
       const res = await socketService.makeMove(roomState.code, playerIdRef.current, index);
       if (!res.success) {
         showToast(res.error || 'Failed to make move', 'error');
-        // Revert to authoritative board
+        // Revert to authoritative board & turn
         setBoard(roomState.board);
+        setTurn(roomState.turn);
       }
     }
   };
@@ -395,10 +413,12 @@ export const App: React.FC = () => {
   // ==========================================
   // PLAY WITH FRIEND FLOW
   // ==========================================
-  const handleCreateRoom = async () => {
+  const handleCreateRoom = async (themeToUse: RoomTheme) => {
     setIsCreatingRoom(true);
     setJoinError(null);
-    const res = await socketService.createRoom(profile.name, playerIdRef.current);
+    setRoomTheme(themeToUse);
+
+    const res = await socketService.createRoom(profile.name, playerIdRef.current, themeToUse);
     setIsCreatingRoom(false);
 
     if (res.success && res.room) {
@@ -406,7 +426,7 @@ export const App: React.FC = () => {
       setRoomState(res.room);
       setPlayerSymbol('X');
       setPlayerXName(profile.name);
-      setPlayerOName('Waiting...');
+      setPlayerOName('Waiting for friend...');
       showToast(`Room ${res.room.code} created!`, 'success');
     } else {
       showToast(res.error || 'Failed to create room', 'error');
@@ -541,9 +561,11 @@ export const App: React.FC = () => {
           <Dashboard
             playerName={profile.name || 'Champion'}
             stats={stats}
+            theme={roomTheme}
             onPlayAI={() => setShowAiModal(true)}
             onPlayFriend={() => setShowFriendModal(true)}
             onHowToPlay={() => setShowHowToPlayModal(true)}
+            onCustomizeTheme={() => setShowCustomizeModal(true)}
             onResetStats={handleResetStats}
           />
         )}
@@ -559,6 +581,7 @@ export const App: React.FC = () => {
             playerSymbol={playerSymbol}
             playerXName={playerXName}
             playerOName={playerOName}
+            theme={roomTheme}
             isAiThinking={isAiThinking}
             aiDifficulty={aiDifficulty}
             friendConnected={friendConnected}
@@ -631,6 +654,15 @@ export const App: React.FC = () => {
       {/* How to Play Modal */}
       {showHowToPlayModal && (
         <HowToPlayModal onClose={() => setShowHowToPlayModal(false)} />
+      )}
+
+      {/* Customize Theme & Background Picture Modal */}
+      {showCustomizeModal && (
+        <CustomizeThemeModal
+          theme={roomTheme}
+          onChangeTheme={setRoomTheme}
+          onClose={() => setShowCustomizeModal(false)}
+        />
       )}
 
       {/* Leave Game Confirmation Modal */}

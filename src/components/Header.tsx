@@ -1,6 +1,7 @@
-import React from 'react';
-import { Volume2, VolumeX, Moon, Sun, User, Radio } from 'lucide-react';
+import React, { useState } from 'react';
+import { Volume2, VolumeX, Moon, Sun, User, Radio, RotateCw } from 'lucide-react';
 import { sound } from '../utils/audio';
+import { socketService } from '../services/socket';
 
 interface HeaderProps {
   playerName: string;
@@ -23,6 +24,16 @@ export const Header: React.FC<HeaderProps> = ({
   onEditProfile,
   onGoHome,
 }) => {
+  const [isRetrying, setIsRetrying] = useState(false);
+
+  const handleRetryConnection = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    sound.playClick();
+    setIsRetrying(true);
+    socketService.reconnect();
+    setTimeout(() => setIsRetrying(false), 1200);
+  };
+
   return (
     <header className="sticky top-0 z-40 w-full glass-panel border-b border-game-border/80 px-4 py-3 transition-colors">
       <div className="max-w-6xl mx-auto flex items-center justify-between gap-2">
@@ -55,15 +66,29 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="flex items-center gap-2 sm:gap-3">
           {/* Connection Status indicator */}
           <div
-            className={`hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${
+            onClick={!isConnected ? handleRetryConnection : undefined}
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border transition-all ${
+              !isConnected ? 'cursor-pointer hover:bg-amber-900/50 active:scale-95' : ''
+            } ${
               isConnected
-                ? 'bg-emerald-950/40 border-emerald-500/30 text-emerald-300'
-                : 'bg-amber-950/40 border-amber-500/30 text-amber-300'
+                ? 'bg-emerald-950/50 border-emerald-500/40 text-emerald-300'
+                : 'bg-amber-950/60 border-amber-500/50 text-amber-300'
             }`}
-            title={isConnected ? 'Connected to Multiplayer Server' : 'Connecting to Server...'}
+            title={isConnected ? 'Connected to Multiplayer Server' : 'Click to reconnect to server'}
           >
-            <Radio className={`w-3.5 h-3.5 ${isConnected ? 'animate-pulse text-emerald-400' : 'text-amber-400'}`} />
-            <span>{isConnected ? 'Server Online' : 'Connecting...'}</span>
+            {isConnected ? (
+              <>
+                <Radio className="w-3.5 h-3.5 animate-pulse text-emerald-400 shrink-0" />
+                <span className="hidden sm:inline">Server Online</span>
+                <span className="sm:hidden w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0" />
+              </>
+            ) : (
+              <>
+                <RotateCw className={`w-3.5 h-3.5 text-amber-400 shrink-0 ${isRetrying ? 'animate-spin' : ''}`} />
+                <span className="hidden sm:inline">{isRetrying ? 'Reconnecting...' : 'Connect Server'}</span>
+                <span className="sm:hidden text-[10px]">Retry</span>
+              </>
+            )}
           </div>
 
           {/* Player profile button */}
@@ -73,7 +98,7 @@ export const Header: React.FC<HeaderProps> = ({
                 sound.playClick();
                 onEditProfile();
               }}
-              className="flex items-center gap-2 bg-slate-800/80 dark:bg-game-card hover:bg-slate-700 dark:hover:bg-game-border border border-slate-700 dark:border-game-border rounded-xl px-3 py-1.5 transition-all text-xs sm:text-sm font-semibold max-w-[140px] sm:max-w-[180px] truncate focus:outline-none focus-visible:ring-2 focus-visible:ring-game-purple"
+              className="flex items-center gap-2 bg-slate-800/80 dark:bg-game-card hover:bg-slate-700 dark:hover:bg-game-border border border-slate-700 dark:border-game-border rounded-xl px-3 py-1.5 transition-all text-xs sm:text-sm font-semibold max-w-[130px] sm:max-w-[180px] truncate focus:outline-none focus-visible:ring-2 focus-visible:ring-game-purple"
               title="Change Display Name"
             >
               <div className="w-6 h-6 rounded-full bg-game-purple/20 text-game-purple flex items-center justify-center shrink-0">

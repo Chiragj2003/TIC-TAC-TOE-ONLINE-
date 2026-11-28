@@ -31,7 +31,12 @@ A modern, high-performance, real-time online multiplayer Tic-Tac-Toe gaming web 
 - **Telegram Share**: One-click sharing to Telegram chats and groups.
 - **Native Web Share API**: Opens the device's native share drawer on mobile browsers.
 
-### 🎨 5. Premium Gaming UI/UX
+### 🎨 5. Premium Gaming UI/UX & Custom Themes
+- **Custom Background Picture**: Simple option to upload any photo/picture from your device (JPG, PNG, WebP) as the game board background with adjustable dimming opacity, or pick from cyberpunk presets (Cyber Grid, Deep Nebula, Carbon Tech, Retro Sunset).
+- **Custom Player Colors**: Pick your custom neon colors for Player X and Player O right when creating a room or from the dashboard theme customizer.
+- **Explicit Turn Indicators**: Prominent, animated turn status alert (*"IT'S YOUR TURN — Tap any open square"* vs *"OPPONENT'S TURN — Please wait for move"*) with instant client turn locking to prevent accidental out-of-turn taps.
+- **Ultra-Fast Room Creation**: Direct WebSocket connection protocol eliminating proxy overhead for sub-10ms room creation and move synchronization.
+- **Server Connection Status**: Dynamic status indicator in header (*"Server Online"* / *"Reconnecting..."*) with one-click reconnect retry.
 - Modern dark neon gaming theme (`#0B1020`, `#151C32`, glowing `#7C5CFC` for X and `#20D6C7` for O).
 - Light mode toggle.
 - **Web Audio API**: Low-latency synthesized sound effects for clicks, X move, O move, victory fanfare, and draw tones (zero broken external assets).

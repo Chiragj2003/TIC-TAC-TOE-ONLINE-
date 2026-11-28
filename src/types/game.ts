@@ -30,6 +30,26 @@ export interface PlayerStats {
   history: MatchRecord[];
 }
 
+export interface RoomTheme {
+  themeName: string;
+  colorX: string;
+  colorO: string;
+  bgType: 'none' | 'preset' | 'custom';
+  bgPreset?: string;
+  customBgImage?: string;
+  bgDim?: number;
+}
+
+export const DEFAULT_ROOM_THEME: RoomTheme = {
+  themeName: 'Neon Cyber',
+  colorX: '#7C5CFC',
+  colorO: '#20D6C7',
+  bgType: 'preset',
+  bgPreset: 'cyber-grid',
+  customBgImage: '',
+  bgDim: 60,
+};
+
 export interface RoomPlayer {
   id: string;
   name: string;
@@ -48,6 +68,7 @@ export interface RoomState {
     X?: RoomPlayer;
     O?: RoomPlayer;
   };
+  theme?: RoomTheme;
   rematchRequestedBy: string | null; // ID of player requesting rematch
   rematchAcceptedBy: string | null;  // ID of player accepting rematch
   createdAt: number;

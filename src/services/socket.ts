@@ -1,49 +1,68 @@
 import { io, Socket } from 'socket.io-client';
-import { Player, RoomState } from '../types/game';
+import { Player, RoomState, RoomTheme } from '../types/game';
 
 // Determine backend URL
-// In development: Vite proxy routes /socket.io to localhost:3001
+// In development: Connect directly to port 3001 to bypass Vite proxy latency
 // In production: Uses VITE_BACKEND_URL if set, or window.location.origin
-function getBackendUrl(): string {
+export function getBackendUrl(): string {
   const envUrl = import.meta.env.VITE_BACKEND_URL;
   if (envUrl && typeof envUrl === 'string' && envUrl.trim()) {
     return envUrl.trim();
   }
-  // In dev, empty string lets socket.io connect to current host and use Vite proxy
-  return '';
+
+  if (typeof window !== 'undefined') {
+    // If running in development on Vite port (5173, etc.) or localhost
+    if (
+      window.location.port === '5173' ||
+      window.location.port === '5174' ||
+      window.location.hostname === 'localhost' ||
+      window.location.hostname === '127.0.0.1'
+    ) {
+      return `http://${window.location.hostname}:3001`;
+    }
+    // In production, server serves client on same origin
+    return window.location.origin;
+  }
+
+  return 'http://localhost:3001';
 }
 
 class SocketService {
   private socket: Socket | null = null;
+  private statusListeners: Set<(connected: boolean) => void> = new Set();
 
   public init(): Socket {
-    if (this.socket && this.socket.connected) {
+    if (this.socket) {
       return this.socket;
     }
 
-    if (!this.socket) {
-      const url = getBackendUrl();
-      this.socket = io(url, {
-        transports: ['websocket', 'polling'],
-        reconnection: true,
-        reconnectionAttempts: 15,
-        reconnectionDelay: 1000,
-        reconnectionDelayMax: 5000,
-        timeout: 10000,
-      });
+    const url = getBackendUrl();
+    console.log('[Socket] Initializing connection to:', url);
 
-      this.socket.on('connect', () => {
-        console.log('[Socket] Connected to server, ID:', this.socket?.id);
-      });
+    this.socket = io(url, {
+      transports: ['websocket', 'polling'], // Try high-speed WebSocket first
+      reconnection: true,
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: 500,
+      reconnectionDelayMax: 2000,
+      timeout: 5000,
+      autoConnect: true,
+    });
 
-      this.socket.on('connect_error', (err) => {
-        console.warn('[Socket] Connection error:', err.message);
-      });
+    this.socket.on('connect', () => {
+      console.log('[Socket] Connected to server, ID:', this.socket?.id);
+      this.notifyStatus(true);
+    });
 
-      this.socket.on('disconnect', (reason) => {
-        console.log('[Socket] Disconnected:', reason);
-      });
-    }
+    this.socket.on('connect_error', (err) => {
+      console.warn('[Socket] Connection error:', err.message);
+      this.notifyStatus(false);
+    });
+
+    this.socket.on('disconnect', (reason) => {
+      console.log('[Socket] Disconnected:', reason);
+      this.notifyStatus(false);
+    });
 
     return this.socket;
   }
@@ -56,24 +75,64 @@ class SocketService {
     return Boolean(this.socket && this.socket.connected);
   }
 
-  // Create Room
+  public reconnect(): void {
+    if (this.socket) {
+      this.socket.connect();
+    } else {
+      this.init();
+    }
+  }
+
+  public onStatusChange(callback: (connected: boolean) => void): () => void {
+    this.statusListeners.add(callback);
+    callback(this.isConnected());
+    return () => {
+      this.statusListeners.delete(callback);
+    };
+  }
+
+  private notifyStatus(connected: boolean) {
+    this.statusListeners.forEach((cb) => cb(connected));
+  }
+
+  // Create Room (with timeout safeguard)
   public createRoom(
     playerName: string,
-    playerId: string
+    playerId: string,
+    theme?: RoomTheme
   ): Promise<{ success: boolean; room?: RoomState; playerSymbol?: Player; error?: string }> {
     return new Promise((resolve) => {
       const s = this.getSocket();
+      if (!s.connected) {
+        s.connect();
+      }
+
+      let answered = false;
+      const timeout = setTimeout(() => {
+        if (!answered) {
+          answered = true;
+          resolve({
+            success: false,
+            error: 'Server response timed out. Please check if the game server is online.',
+          });
+        }
+      }, 4000);
+
       s.emit(
         'create_room',
-        { playerName, playerId },
+        { playerName, playerId, theme },
         (response: { success: boolean; room?: RoomState; playerSymbol?: Player; error?: string }) => {
-          resolve(response);
+          if (!answered) {
+            answered = true;
+            clearTimeout(timeout);
+            resolve(response);
+          }
         }
       );
     });
   }
 
-  // Join Room
+  // Join Room (with timeout safeguard)
   public joinRoom(
     roomCode: string,
     playerName: string,
@@ -81,11 +140,30 @@ class SocketService {
   ): Promise<{ success: boolean; room?: RoomState; playerSymbol?: Player; code?: string; error?: string }> {
     return new Promise((resolve) => {
       const s = this.getSocket();
+      if (!s.connected) {
+        s.connect();
+      }
+
+      let answered = false;
+      const timeout = setTimeout(() => {
+        if (!answered) {
+          answered = true;
+          resolve({
+            success: false,
+            error: 'Join request timed out. Please check the room code or server status.',
+          });
+        }
+      }, 4000);
+
       s.emit(
         'join_room',
         { roomCode, playerName, playerId },
         (response: { success: boolean; room?: RoomState; playerSymbol?: Player; code?: string; error?: string }) => {
-          resolve(response);
+          if (!answered) {
+            answered = true;
+            clearTimeout(timeout);
+            resolve(response);
+          }
         }
       );
     });

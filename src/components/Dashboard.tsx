@@ -1,42 +1,64 @@
 import React from 'react';
-import { PlayerStats } from '../types/game';
+import { PlayerStats, RoomTheme } from '../types/game';
 import { sound } from '../utils/audio';
 import { StatsCard } from './StatsCard';
 import { MatchHistory } from './MatchHistory';
-import { Bot, Users, HelpCircle, Sparkles, ChevronRight } from 'lucide-react';
+import { Bot, Users, HelpCircle, Sparkles, ChevronRight, Palette } from 'lucide-react';
 
 interface DashboardProps {
   playerName: string;
   stats: PlayerStats;
+  theme: RoomTheme;
   onPlayAI: () => void;
   onPlayFriend: () => void;
   onHowToPlay: () => void;
+  onCustomizeTheme: () => void;
   onResetStats: () => void;
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({
   playerName,
   stats,
+  theme,
   onPlayAI,
   onPlayFriend,
   onHowToPlay,
+  onCustomizeTheme,
   onResetStats,
 }) => {
   return (
-    <div className="w-full max-w-5xl mx-auto space-y-8 animate-fade-in px-4 py-4 sm:py-6">
+    <div className="w-full max-w-5xl mx-auto space-y-6 sm:space-y-8 animate-fade-in px-4 py-4 sm:py-6">
       {/* Welcome Hero Banner */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-game-card to-game-cardLight border border-game-border p-6 sm:p-10 shadow-card-elevated">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-game-purple/20 border border-game-purple/40 text-game-purple text-xs font-bold mb-3 shadow-glow-purple">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Multiplayer Arena Ready</span>
+            <div className="flex flex-wrap items-center gap-2 mb-3">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-game-purple/20 border border-game-purple/40 text-game-purple text-xs font-bold shadow-glow-purple">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Multiplayer Arena Ready</span>
+              </div>
+
+              {/* Theme Pill */}
+              <button
+                onClick={() => {
+                  sound.playClick();
+                  onCustomizeTheme();
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-semibold transition-all hover:scale-105"
+                title="Change Board Colors & Background"
+              >
+                <Palette className="w-3.5 h-3.5 text-game-teal" />
+                <span>Theme: {theme.themeName}</span>
+                <span className="w-2.5 h-2.5 rounded-full ml-1" style={{ backgroundColor: theme.colorX }} />
+                <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: theme.colorO }} />
+              </button>
             </div>
+
             <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-white tracking-tight">
               Hey, <span className="bg-gradient-to-r from-game-purple via-indigo-300 to-game-teal bg-clip-text text-transparent">{playerName}</span>!
             </h1>
             <p className="text-slate-300 text-sm sm:text-base mt-2 max-w-xl font-medium">
-              Ready to Play? Challenge the unbeatable Minimax AI or create a room and invite your friends in real-time.
+              Ready to Play? Challenge the unbeatable Minimax AI or create a high-speed multiplayer room with custom colors & picture background.
             </p>
           </div>
         </div>
@@ -94,7 +116,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               </h2>
             </div>
             <p className="text-xs sm:text-sm text-slate-400 mt-2 leading-relaxed">
-              Create a custom room, share the invitation code or link, and battle live across devices.
+              Fast room creation, custom board background picture, and real-time live turns.
             </p>
           </div>
 
