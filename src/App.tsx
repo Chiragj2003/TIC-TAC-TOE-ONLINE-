@@ -21,6 +21,8 @@ import {
 import { checkWinner, getAIMove } from './utils/ai';
 import { sound } from './utils/audio';
 import { socketService } from './services/socket';
+import { peerService } from './services/peer';
+import { multiplayer } from './services/multiplayer';
 import { useToast } from './components/Toast';
 import { Header } from './components/Header';
 import { Dashboard } from './components/Dashboard';
@@ -222,12 +224,30 @@ export const App: React.FC = () => {
     socket.on('rematch_declined', handleRematchDeclined);
     socket.on('player_left', handlePlayerLeft);
 
+    // Also register WebRTC Cloud Peer listeners (for serverless Vercel multiplayer)
+    const unsubPeerRoom = peerService.onRoomUpdated(handleRoomUpdated);
+    const unsubPeerStart = peerService.onGameStarted(handleGameStarted);
+    const unsubPeerDisc = peerService.onPlayerDisconnected(handlePlayerDisconnected);
+    const unsubPeerRecon = peerService.onPlayerReconnected(handlePlayerReconnected);
+    const unsubPeerRemOffer = peerService.onRematchOffered(handleRematchOffered);
+    const unsubPeerRemStart = peerService.onRematchStarted(handleRematchStarted);
+    const unsubPeerRemDec = peerService.onRematchDeclined(handleRematchDeclined);
+    const unsubPeerLeft = peerService.onPlayerLeft(handlePlayerLeft);
+
     if (socket.connected) {
       setIsSocketConnected(true);
     }
 
     return () => {
       unsubStatus();
+      unsubPeerRoom();
+      unsubPeerStart();
+      unsubPeerDisc();
+      unsubPeerRecon();
+      unsubPeerRemOffer();
+      unsubPeerRemStart();
+      unsubPeerRemDec();
+      unsubPeerLeft();
       socket.off('connect', handleConnect);
       socket.off('disconnect', handleDisconnect);
       socket.off('room_updated', handleRoomUpdated);
@@ -393,7 +413,7 @@ export const App: React.FC = () => {
       setBoard(newBoard);
       setTurn(playerSymbol === 'X' ? 'O' : 'X');
 
-      const res = await socketService.makeMove(roomState.code, playerIdRef.current, index);
+      const res = await multiplayer.makeMove(roomState.code, playerIdRef.current, index);
       if (!res.success) {
         showToast(res.error || 'Failed to make move', 'error');
         // Revert to authoritative board & turn
@@ -418,7 +438,7 @@ export const App: React.FC = () => {
     setJoinError(null);
     setRoomTheme(themeToUse);
 
-    const res = await socketService.createRoom(profile.name, playerIdRef.current, themeToUse);
+    const res = await multiplayer.createRoom(profile.name, playerIdRef.current, themeToUse);
     setIsCreatingRoom(false);
 
     if (res.success && res.room) {
@@ -437,7 +457,7 @@ export const App: React.FC = () => {
     setIsJoiningRoom(true);
     setJoinError(null);
 
-    const res = await socketService.joinRoom(code, profile.name, playerIdRef.current);
+    const res = await multiplayer.joinRoom(code, profile.name, playerIdRef.current);
     setIsJoiningRoom(false);
 
     if (res.success && res.room) {
@@ -462,7 +482,7 @@ export const App: React.FC = () => {
 
   const handleCancelWaiting = () => {
     if (waitingRoomCode) {
-      socketService.leaveRoom(waitingRoomCode, playerIdRef.current);
+      multiplayer.leaveRoom(waitingRoomCode, playerIdRef.current);
       setWaitingRoomCode(null);
       setRoomState(null);
     }
@@ -471,19 +491,19 @@ export const App: React.FC = () => {
   // Multiplayer Rematch
   const handleRequestRematch = () => {
     if (!roomState) return;
-    socketService.requestRematch(roomState.code, playerIdRef.current);
+    multiplayer.requestRematch(roomState.code, playerIdRef.current);
     showToast('Rematch request sent to friend!', 'info');
   };
 
   const handleAcceptRematch = () => {
     if (!roomState) return;
-    socketService.respondRematch(roomState.code, playerIdRef.current, true);
+    multiplayer.respondRematch(roomState.code, playerIdRef.current, true);
     setRematchOfferedByOpponent(false);
   };
 
   const handleDeclineRematch = () => {
     if (!roomState) return;
-    socketService.respondRematch(roomState.code, playerIdRef.current, false);
+    multiplayer.respondRematch(roomState.code, playerIdRef.current, false);
     setRematchOfferedByOpponent(false);
     showToast('Declined rematch.', 'info');
   };
@@ -505,7 +525,7 @@ export const App: React.FC = () => {
   const executeExitGame = () => {
     setShowLeaveConfirm(false);
     if (gameMode === 'friend' && roomState) {
-      socketService.leaveRoom(roomState.code, playerIdRef.current);
+      multiplayer.leaveRoom(roomState.code, playerIdRef.current);
       setRoomState(null);
     }
     setBoard(Array(9).fill(null));

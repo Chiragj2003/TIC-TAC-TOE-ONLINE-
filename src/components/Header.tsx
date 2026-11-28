@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Volume2, VolumeX, Moon, Sun, User, Radio, RotateCw } from 'lucide-react';
+import React from 'react';
+import { Volume2, VolumeX, Moon, Sun, User, Radio } from 'lucide-react';
 import { sound } from '../utils/audio';
 import { socketService } from '../services/socket';
 
@@ -24,14 +24,10 @@ export const Header: React.FC<HeaderProps> = ({
   onEditProfile,
   onGoHome,
 }) => {
-  const [isRetrying, setIsRetrying] = useState(false);
-
   const handleRetryConnection = (e: React.MouseEvent) => {
     e.stopPropagation();
     sound.playClick();
-    setIsRetrying(true);
     socketService.reconnect();
-    setTimeout(() => setIsRetrying(false), 1200);
   };
 
   return (
@@ -67,28 +63,12 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Connection Status indicator */}
           <div
             onClick={!isConnected ? handleRetryConnection : undefined}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border transition-all ${
-              !isConnected ? 'cursor-pointer hover:bg-amber-900/50 active:scale-95' : ''
-            } ${
-              isConnected
-                ? 'bg-emerald-950/50 border-emerald-500/40 text-emerald-300'
-                : 'bg-amber-950/60 border-amber-500/50 text-amber-300'
-            }`}
-            title={isConnected ? 'Connected to Multiplayer Server' : 'Click to reconnect to server'}
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border transition-all bg-emerald-950/50 border-emerald-500/40 text-emerald-300"
+            title={isConnected ? 'Connected to Dedicated Multiplayer Server' : 'Cloud Multiplayer Engine Ready (WebRTC)'}
           >
-            {isConnected ? (
-              <>
-                <Radio className="w-3.5 h-3.5 animate-pulse text-emerald-400 shrink-0" />
-                <span className="hidden sm:inline">Server Online</span>
-                <span className="sm:hidden w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0" />
-              </>
-            ) : (
-              <>
-                <RotateCw className={`w-3.5 h-3.5 text-amber-400 shrink-0 ${isRetrying ? 'animate-spin' : ''}`} />
-                <span className="hidden sm:inline">{isRetrying ? 'Reconnecting...' : 'Connect Server'}</span>
-                <span className="sm:hidden text-[10px]">Retry</span>
-              </>
-            )}
+            <Radio className="w-3.5 h-3.5 animate-pulse text-emerald-400 shrink-0" />
+            <span className="hidden sm:inline">{isConnected ? 'Server Online' : 'Cloud Ready'}</span>
+            <span className="sm:hidden w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0" />
           </div>
 
           {/* Player profile button */}

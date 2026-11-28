@@ -18,10 +18,11 @@ A modern, high-performance, real-time online multiplayer Tic-Tac-Toe gaming web 
 - **Medium Mode**: Realistic balance of strategic opportunistic moves, win blocks, and human-like mistakes.
 - **Hard Mode (Minimax)**: Mathematically unbeatable decision tree algorithm with alpha-beta pruning.
 
-### 🌐 3. Real Online Multiplayer
+### 🌐 3. Real Online Multiplayer (Dual Engine: WebRTC Cloud + WebSockets)
+- **Zero-Server Cloud Multiplayer**: Built-in WebRTC cloud peer-to-peer data channels (`peerjs`) allow two players on different devices anywhere in the world to connect and play live on Vercel with **zero server setup and zero timeouts**.
 - **Create Room**: Generates a unique, readable 6-character room code (e.g., `ABC123`). Creator is assigned Player X.
 - **Join Room**: Join via room code or instant URL (`/?room=ABC123` or `/room/ABC123`). Second player assigned Player O.
-- **Live Synchronization**: Real-time bidirectional WebSockets via Socket.io with authoritative server-side turn validation and win/draw detection.
+- **Live Synchronization**: Real-time bidirectional WebSockets via Socket.io when local/dedicated server is active, with seamless automatic fallback to Cloud WebRTC on static Vercel hosting.
 - **Disconnection Handling**: Connection status indicators (`Friend is connected` / `Friend disconnected. Waiting for reconnection...`) with session recovery.
 - **Rematch Handshake**: Mutual agreement required (`[Player] wants to play again!`) — no unilateral board resets.
 
