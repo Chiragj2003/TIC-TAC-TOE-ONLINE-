@@ -1,0 +1,78 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --bg-primary: #0B1020;
+    --bg-secondary: #151C32;
+    --card-bg: #151C32;
+    --card-border: #28345A;
+    --text-primary: #FFFFFF;
+    --text-muted: #94A3B8;
+  }
+
+  html.light {
+    --bg-primary: #F1F5F9;
+    --bg-secondary: #FFFFFF;
+    --card-bg: #FFFFFF;
+    --card-border: #E2E8F0;
+    --text-primary: #0F172A;
+    --text-muted: #64748B;
+  }
+
+  body {
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0B1020;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #28345A;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #7C5CFC;
+}
+
+/* Neon glow helper classes */
+.glow-purple {
+  filter: drop-shadow(0 0 10px rgba(124, 92, 252, 0.6));
+}
+
+.glow-teal {
+  filter: drop-shadow(0 0 10px rgba(32, 214, 199, 0.6));
+}
+
+.glow-box-purple {
+  box-shadow: 0 0 20px rgba(124, 92, 252, 0.35);
+}
+
+.glow-box-teal {
+  box-shadow: 0 0 20px rgba(32, 214, 199, 0.35);
+}
+
+/* Glassmorphism */
+.glass-panel {
+  background: rgba(21, 28, 50, 0.75);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(40, 52, 90, 0.6);
+}
+
+.light .glass-panel {
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+}
