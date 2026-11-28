@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { RoomTheme, DEFAULT_ROOM_THEME } from '../types/game';
 import { ThemeCustomizer } from './ThemeCustomizer';
 import { sound } from '../utils/audio';
+import { socketService, getBackendUrl } from '../services/socket';
 import { useToast } from './Toast';
 import {
   Users,
@@ -18,6 +19,8 @@ import {
   Palette,
   ChevronDown,
   ChevronUp,
+  Server,
+  RotateCw,
 } from 'lucide-react';
 
 interface FriendRoomModalProps {
@@ -47,7 +50,16 @@ export const FriendRoomModal: React.FC<FriendRoomModalProps> = ({
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [showCustomize, setShowCustomize] = useState(false);
+  const [showServerConfig, setShowServerConfig] = useState(false);
+  const [backendInput, setBackendInput] = useState(socketService.getCustomBackendUrl());
   const [roomTheme, setRoomTheme] = useState<RoomTheme>(DEFAULT_ROOM_THEME);
+
+  const handleSaveBackendUrl = (e: React.FormEvent) => {
+    e.preventDefault();
+    sound.playClick();
+    socketService.setCustomBackendUrl(backendInput);
+    showToast('Backend server URL updated and reconnecting...', 'info');
+  };
 
   // Generate shareable URL
   const getInviteUrl = (code: string) => {
@@ -385,6 +397,46 @@ export const FriendRoomModal: React.FC<FriendRoomModalProps> = ({
                 )}
               </button>
             </form>
+
+            {/* Server Connection Settings (Useful for Vercel & Custom Deployments) */}
+            <div className="mt-4 pt-3 border-t border-game-border/60 text-center">
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playClick();
+                  setShowServerConfig(!showServerConfig);
+                }}
+                className="text-[11px] font-semibold text-slate-400 hover:text-slate-200 transition-colors inline-flex items-center gap-1.5"
+              >
+                <Server className="w-3.5 h-3.5 text-slate-500" />
+                <span>Multiplayer Server: <span className="text-game-teal">{getBackendUrl()}</span></span>
+                {showServerConfig ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+              </button>
+
+              {showServerConfig && (
+                <form onSubmit={handleSaveBackendUrl} className="mt-2.5 p-3 rounded-xl bg-game-darker border border-game-border text-left animate-fade-in space-y-2">
+                  <div className="text-[11px] text-slate-400">
+                    If deployed on Vercel, paste your deployed backend URL (Render/Railway):
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      type="url"
+                      value={backendInput}
+                      onChange={(e) => setBackendInput(e.target.value)}
+                      placeholder="e.g. https://my-backend.onrender.com"
+                      className="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-600 outline-none focus:border-game-teal"
+                    />
+                    <button
+                      type="submit"
+                      className="px-3 py-1.5 rounded-lg bg-game-teal hover:bg-game-tealHover text-game-darker font-bold text-xs shrink-0 flex items-center gap-1"
+                    >
+                      <RotateCw className="w-3 h-3" />
+                      <span>Save</span>
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
           </div>
         )}
       </div>

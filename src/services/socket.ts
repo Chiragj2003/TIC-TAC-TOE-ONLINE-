@@ -2,8 +2,11 @@ import { io, Socket } from 'socket.io-client';
 import { Player, RoomState, RoomTheme } from '../types/game';
 
 // Determine backend URL
-// In development: Connect directly to port 3001 to bypass Vite proxy latency
-// In production: Uses VITE_BACKEND_URL if set, or window.location.origin
+// Priority:
+// 1. VITE_BACKEND_URL environment variable
+// 2. localStorage custom URL (useful for Vercel deployments)
+// 3. Localhost development port 3001
+// 4. Same origin (Render / Railway / full-stack)
 export function getBackendUrl(): string {
   const envUrl = import.meta.env.VITE_BACKEND_URL;
   if (envUrl && typeof envUrl === 'string' && envUrl.trim()) {
@@ -11,6 +14,11 @@ export function getBackendUrl(): string {
   }
 
   if (typeof window !== 'undefined') {
+    const customUrl = localStorage.getItem('ttt_backend_url');
+    if (customUrl && customUrl.trim()) {
+      return customUrl.trim();
+    }
+
     // If running in development on Vite port (5173, etc.) or localhost
     if (
       window.location.port === '5173' ||
@@ -81,6 +89,25 @@ class SocketService {
     } else {
       this.init();
     }
+  }
+
+  public getCustomBackendUrl(): string {
+    return localStorage.getItem('ttt_backend_url') || '';
+  }
+
+  public setCustomBackendUrl(url: string): void {
+    const clean = url.trim();
+    if (clean) {
+      localStorage.setItem('ttt_backend_url', clean);
+    } else {
+      localStorage.removeItem('ttt_backend_url');
+    }
+
+    if (this.socket) {
+      this.socket.disconnect();
+      this.socket = null;
+    }
+    this.init();
   }
 
   public onStatusChange(callback: (connected: boolean) => void): () => void {
